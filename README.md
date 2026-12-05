@@ -17,3 +17,9 @@ Trip planning notes. See [`flights.md`](flights.md) for booked flights.
 - **Back in Orlando:** Thu 11 Mar 2027, 10:00 (same day, because of the date line)
 
 Nights in Japan: 14 (25 Feb → 11 Mar).
+
+## Trip website + agent
+
+Live page: https://claude.ai/artifact/VT35djjna36Kd9UoaUg3QJ (private until shared from claude.ai).
+Source: [`site/index.html`](site/index.html). It has a day-by-day strip, a bookings list, and an AI trip agent
+that answers questions and can add/update items when you tell it about new bookings.
