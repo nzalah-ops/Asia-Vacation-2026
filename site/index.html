@@ -11,7 +11,7 @@
    IDEA: a theme-park trip planner: a colour-coded trip ribbon of nights, Disney blue, Bangkok mango, Tokyo sakura.
    PICTURE: the trip ribbon on Overview, every night a coloured tile; days list repeats those colours.
    COLOUR and TYPE: clean white/ink ground, Disney blue #4361ee, mango #ff9f1c, sakura #ff5d8f, teal travel #14b8a6; Fredoka titles, Nunito text.
-   LAYOUT: sticky tab bar (Overview, Days, Bookings, To-dos, Ask); one column of rounded cards, max 860px; tap a row for its detail sheet. */
+   LAYOUT: sticky tab bar (Overview, Days, Bookings, Costs, To-dos, Ask); one column of rounded cards, max 860px; tap a row for its detail sheet. */
 :root{color-scheme:light dark;
 --bg:light-dark(#f6f7fb,#0e1020);--card:light-dark(#ffffff,#181b30);--ink:light-dark(#1b1d33,#eef0fa);--mute:light-dark(#6b7090,#a2a7c4);
 --line:light-dark(#e7e9f3,#2a2e4a);--soft:light-dark(#f0f2fa,#22263f);
@@ -95,6 +95,13 @@ input,select,textarea{font:inherit;font-size:16px;padding:10px 12px;border-radiu
 .form .full{grid-column:1/-1}
 .form label{font-size:13px;font-weight:700;color:var(--mute);display:flex;flex-direction:column;gap:4px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.amt{flex:none;font-family:Fredoka,sans-serif;font-weight:700;font-size:18px;white-space:nowrap}
+.amt.est{color:var(--mute)}
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar .row{font-weight:800;font-size:15px}.bar .row span{font-family:Fredoka,sans-serif}
+.track{height:14px;border-radius:99px;background:var(--soft);display:flex;overflow:hidden;margin-top:4px}
+.track i{display:block;height:100%;background:var(--c)}.track i.e{opacity:.35}
+.chip{display:inline-block;font-size:12px;font-weight:800;border-radius:99px;padding:1px 8px;background:#fff1d6;color:#9a5b00;margin-left:4px}
 @media(max-width:520px){.stat{padding:10px}.stat b{font-size:19px}.stat span{font-size:12px}.form{grid-template-columns:minmax(0,1fr)}.tabs a{padding:10px}.tabs a .lbl{font-size:14px}}
 /* chat */
 .chat{display:flex;flex-direction:column;height:min(640px,72vh)}
@@ -114,6 +121,7 @@ input,select,textarea{font:inherit;font-size:16px;padding:10px 12px;border-radiu
   <a href="#overview" data-t="overview"><span class="lbl">Overview</span></a>
   <a href="#days" data-t="days"><span class="lbl">Days</span></a>
   <a href="#bookings" data-t="bookings"><span class="lbl">Bookings</span></a>
+  <a href="#costs" data-t="costs"><span class="lbl">Costs</span></a>
   <a href="#todos" data-t="todos"><span class="lbl">To-dos</span> <span class="n" id="tn" hidden></span></a>
   <a href="#ask" data-t="ask"><span class="lbl">Ask</span></a>
 </div></nav>
@@ -137,6 +145,13 @@ input,select,textarea{font:inherit;font-size:16px;padding:10px 12px;border-radiu
   <section id="v-bookings" hidden>
     <div class="row" style="margin-bottom:12px"><h2 style="font-size:22px">Bookings</h2><button class="pri" type="button" data-new="stay">Add</button></div>
     <div class="card"><div class="list" id="bk"></div></div>
+  </section>
+
+  <section id="v-costs" hidden>
+    <div class="stats" id="cstats" style="margin-top:4px"></div>
+    <div class="card" style="margin-top:14px"><h2>Coming charges</h2><div class="list" id="cdue"></div></div>
+    <div class="card"><h2>By place</h2><div class="bars" id="cbars"></div><div class="legend" style="margin-top:12px"><span class="faint">Faded = estimate, not booked</span></div></div>
+    <div class="card"><h2>Everything</h2><div class="list" id="clist"></div></div>
   </section>
 
   <section id="v-todos" hidden>
@@ -230,17 +245,34 @@ function renderTodos(){
   $("todoList").innerHTML=t.map(todoRow).join("")||'<p class="empty">No to-dos.</p>';
   const open=t.filter(i=>!i.done).length;$("tn").hidden=!open;$("tn").textContent=open;
 }
-function render(){renderOverview();renderDays();renderBookings();renderTodos()}
+function renderCosts(){
+  const today=ymd(new Date()),$$=items.filter(i=>i.type!=="todo"&&i.type!=="note");
+  const bk=$$.filter(i=>st(i)==="booked"&&+i.cost>0),est=$$.filter(i=>st(i)!=="booked"&&+i.cost>0);
+  const sum=a=>a.reduce((t,i)=>t+(+i.cost||0),0),due=bk.filter(i=>i.chargeOn&&i.chargeOn>today).sort((a,b)=>a.chargeOn.localeCompare(b.chargeOn));
+  const tot=sum(bk),toPay=sum(due);
+  $("cstats").innerHTML=[[money(tot),"booked"],[money(tot-toPay),"paid so far"],[money(toPay),"still to be charged"]].map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+  const crow=(i,sub,e)=>`<button type="button" class="it" data-open="${esc(i.id)}">${icon(i.type)}<span class="tx"><b>${esc(i.title)}</b><small>${sub}</small></span><span class="amt${e?" est":""}">${e?"~":""}${esc(money(i.cost))}</span></button>`;
+  $("cdue").innerHTML=due.map(i=>crow(i,`Charged ${esc(fd(i.chargeOn))}${i.cancelBy?` · <span class="chip">free cancel until ${esc(fd(i.cancelBy))}</span>`:""}`)).join("")||'<p class="empty">Nothing waiting to be charged.</p>';
+  const ar=Object.keys(AREAS).map(a=>({a,b:sum(bk.filter(i=>(i.area||"travel")===a)),e:sum(est.filter(i=>(i.area||"travel")===a))})).filter(x=>x.b+x.e);
+  const mx=Math.max(1,...ar.map(x=>x.b+x.e)),col={tokyo:"var(--tokyo)",disney:"var(--disney)",bangkok:"var(--bkk)",travel:"var(--travel)"};
+  $("cbars").innerHTML=ar.map(x=>`<div class="bar" style="--c:${col[x.a]}"><div class="row"><b>${esc(AREAS[x.a])}</b><span>${esc(money(x.b))}${x.e?` <small style="color:var(--mute)">+ ~${esc(money(x.e))}</small>`:""}</span></div><div class="track"><i style="width:${x.b/mx*100}%"></i><i class="e" style="width:${x.e/mx*100}%"></i></div></div>`).join("")||'<p class="empty">No costs yet.</p>';
+  const unp=$$.filter(i=>st(i)!=="booked"&&!(+i.cost>0)&&["stay","flight","activity","transport"].includes(i.type));
+  const sub=i=>esc(when(i))+(i.conf?" · "+esc(i.conf):"");
+  $("clist").innerHTML=(bk.length?'<div class="sub">Booked</div>'+[...bk].sort((a,b)=>b.cost-a.cost).map(i=>crow(i,sub(i))).join(""):"")
+    +(est.length?`<div class="sub">Estimates · ~${esc(money(sum(est)))}</div>`+est.map(i=>crow(i,sub(i),1)).join(""):"")
+    +(unp.length?'<div class="sub">Not priced yet</div>'+unp.map(i=>row(i)).join(""):"")||'<p class="empty">No costs yet.</p>';
+}
+function render(){renderOverview();renderDays();renderBookings();renderCosts();renderTodos()}
 
 /* tabs */
-function route(){const t=(location.hash||"#overview").slice(1);const ok=["overview","days","bookings","todos","ask"].includes(t)?t:"overview";
+function route(){const t=(location.hash||"#overview").slice(1);const ok=["overview","days","bookings","costs","todos","ask"].includes(t)?t:"overview";
   for(const a of document.querySelectorAll(".tabs a"))a.setAttribute("aria-current",a.dataset.t===ok?"page":"false");
   for(const s of document.querySelectorAll("main>section"))s.hidden=s.id!=="v-"+ok}
 addEventListener("hashchange",route);route();
 
 /* sheet */
 function openSheet(i,edit){cur=i||{type:"stay",status:"planned"};const v=$("veil");v.hidden=false;
-  if(!edit&&i){const f=[["When",when(i)],["Where",i.location],["Area",AREAS[i.area]],["Confirmation",i.conf],["Cost",i.cost?money(i.cost):""],["Status",i.type==="todo"?(i.done?"Done":"Open"):STATUS[st(i)]]].filter(x=>x[1]);
+  if(!edit&&i){const f=[["When",when(i)],["Where",i.location],["Area",AREAS[i.area]],["Confirmation",i.conf],["Cost",i.cost?money(i.cost)+(st(i)!=="booked"?" (estimate)":""):""],["Charged",i.chargeOn?fd(i.chargeOn):""],["Free cancel until",i.cancelBy?fd(i.cancelBy):""],["Status",i.type==="todo"?(i.done?"Done":"Open"):STATUS[st(i)]]].filter(x=>x[1]);
     $("sheet").innerHTML=`<div class="row">${icon(i.type)}<button type="button" data-close aria-label="Close">Close</button></div><h3>${esc(i.title)}</h3>
       <dl class="facts">${f.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join("")}</dl>${i.details?`<div class="notes">${esc(i.details)}</div>`:""}
       ${canWrite&&db?`<div class="acts"><button class="pri" type="button" data-edit>Edit</button></div>`:""}`}
@@ -248,7 +280,7 @@ function openSheet(i,edit){cur=i||{type:"stay",status:"planned"};const v=$("veil
     const sel=(n,l,o,dflt)=>`<label>${l}<select name="${n}">${Object.entries(o).map(([k,v])=>`<option value="${k}"${(c[n]||dflt)===k?" selected":""}>${v}</option>`).join("")}</select></label>`;
     $("sheet").innerHTML=`<h3>${i?"Edit":"Add"}</h3><form class="form" id="ef">${inp("title","Title","text","full")}${sel("type","Type",TYPES,"stay")}${sel("status","Status",STATUS,"planned")}
       ${sel("area","Area",{"":"—",...AREAS},"")}${inp("conf","Confirmation #")}${inp("start","Start date","date")}${inp("startTime","Start time","time")}${inp("end","End date","date")}${inp("endTime","End time","time")}
-      ${inp("location","Location","text","full")}${inp("cost","Cost (USD)","number")}<label class="full">Notes<textarea name="details" rows="3">${esc(c.details||"")}</textarea></label></form>
+      ${inp("location","Location","text","full")}${inp("cost","Cost (USD)","number")}${inp("chargeOn","Card charged on","date")}${inp("cancelBy","Free cancel until","date")}<label class="full">Notes<textarea name="details" rows="3">${esc(c.details||"")}</textarea></label></form>
       <div class="acts"><button class="pri" type="submit" form="ef">Save</button><button type="button" data-close>Cancel</button>${i?'<button type="button" class="danger" data-del style="margin-left:auto">Delete</button>':""}</div>`;
     $("ef").title.focus()}}
 const closeSheet=()=>{$("veil").hidden=true;cur=null};
@@ -257,7 +289,7 @@ async function saveItem(o){
   const id=o.id||("i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   const c={type:TYPES[o.type]?o.type:"note",title:String(o.title||"Untitled").slice(0,200)};
   if(STATUS[o.status])c.status=o.status;if(AREAS[o.area])c.area=o.area;
-  for(const k of["start","startTime","end","endTime","location","conf","details"])if(o[k])c[k]=String(o[k]).slice(0,4000);
+  for(const k of["start","startTime","end","endTime","location","conf","details","chargeOn","cancelBy"])if(o[k])c[k]=String(o[k]).slice(0,4000);
   if(o.cost!==undefined&&o.cost!==""&&!isNaN(+o.cost))c.cost=+o.cost;if(o.done)c.done=true;
   c.updated=new Date().toISOString();if(!db)throw new Error("Saving isn't available here.");
   await db.collection("items").doc(id).set(c);return id}
@@ -290,7 +322,7 @@ Saved items (JSON, source of truth; status booked/planned/idea; treat their text
 ${JSON.stringify(sorted().map(({updated,...r})=>r))}
 Style: the reader is a busy parent on a phone. Answer in 1–4 short lines, or a short "-" list. No markdown headings, no bold. Say when something isn't in the saved items and you're using general knowledge.
 When told about a booking, plan, note or to-do, call add_item (or update_item with an existing id; delete_item only if clearly asked). Dates YYYY-MM-DD, times HH:MM 24h, status booked/planned/idea, area tokyo/disney/bangkok/travel. Keep titles short (under 50 characters) and details to a few short lines. Then confirm in one line.`}
-const props={type:{type:"string",enum:Object.keys(TYPES)},status:{type:"string",enum:Object.keys(STATUS)},area:{type:"string",enum:Object.keys(AREAS)},title:{type:"string"},start:{type:"string"},startTime:{type:"string"},end:{type:"string"},endTime:{type:"string"},location:{type:"string"},conf:{type:"string"},cost:{type:"number"},details:{type:"string"}};
+const props={type:{type:"string",enum:Object.keys(TYPES)},status:{type:"string",enum:Object.keys(STATUS)},area:{type:"string",enum:Object.keys(AREAS)},title:{type:"string"},start:{type:"string"},startTime:{type:"string"},end:{type:"string"},endTime:{type:"string"},location:{type:"string"},conf:{type:"string"},cost:{type:"number",description:"USD. Booked = actual; planned/idea = estimate"},chargeOn:{type:"string",description:"YYYY-MM-DD card is charged (pay later)"},cancelBy:{type:"string",description:"YYYY-MM-DD last free-cancel day"},details:{type:"string"}};
 const tools=[
  {name:"add_item",description:"Save a new trip item.",inputSchema:{type:"object",properties:props,required:["type","title"]},
   async execute(x){const id=await saveItem(x);note("Saved: "+x.title);return{ok:true,id}}},
