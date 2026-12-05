@@ -28,8 +28,8 @@ that answers questions and can add/update items when you tell it about new booki
 
 | Nights | Where |
 |---|---|
-| 25 Feb | Land Narita 17:15 → bus to Haneda → red-eye ~00:10 to Bangkok, lands ~05:00 |
-| 25 Feb – 6 Mar (9) | Bangkok near Fashion Island (book from 25 Feb for a ready room at 6am) |
+| 25 Feb (1) | Narita airport hotel after landing 17:15 |
+| 26 Feb – 6 Mar (8) | Bangkok near Fashion Island (Thai TG641 Narita ~10:30 → Suvarnabhumi ~15:00 on 26 Feb) |
 | 6 Mar (1) | Tokyo Disney hotel, room only (daytime flight Bangkok → Haneda) |
 | 7–9 Mar (2) | Fantasy Springs Hotel package #1 |
 | 9–11 Mar (2) | Fantasy Springs Hotel package #2, leave ~7:00 on 11 Mar for Narita |
