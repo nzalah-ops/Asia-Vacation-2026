@@ -24,13 +24,12 @@ Live page: https://claude.ai/artifact/VT35djjna36Kd9UoaUg3QJ (private until shar
 Source: [`site/index.html`](site/index.html). It has a day-by-day strip, a bookings list, and an AI trip agent
 that answers questions and can add/update items when you tell it about new bookings.
 
-## Draft plan (not booked): Thailand first, Disney at the end
+## Draft plan v2 (not booked): Thailand first, 5 Disney nights at the end
 
 | Nights | Where |
 |---|---|
 | 25 Feb (1) | Narita airport hotel after landing 17:15 |
-| 26 Feb – 5 Mar (7) | Bangkok, near Fashion Island (fly Narita → Suvarnabhumi afternoon of 26 Feb) |
-| 5 Mar (1) | Maihama / Tokyo Disney area (daytime flight Bangkok → Tokyo) |
-| 6–8 Mar (2) | Fantasy Springs Hotel package #1 |
-| 8–10 Mar (2) | Fantasy Springs Hotel package #2 |
-| 10 Mar (1) | Narita airport hotel, then ZG714 at 11:00 on 11 Mar |
+| 26 Feb – 6 Mar (8) | Bangkok near Fashion Island (fly Narita → Suvarnabhumi afternoon of 26 Feb) |
+| 6 Mar (1) | Tokyo Disney hotel, room only (daytime flight Bangkok → Haneda) |
+| 7–9 Mar (2) | Fantasy Springs Hotel package #1 |
+| 9–11 Mar (2) | Fantasy Springs Hotel package #2, leave ~7:00 on 11 Mar for Narita |
